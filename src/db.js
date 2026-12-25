@@ -1,7 +1,15 @@
 import pg from 'pg';
+import fs from 'node:fs';
 
 const url = process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/krikbuzz';
-export const pool = new pg.Pool({ connectionString: url, ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false });
+const sslEnabled = ['1', 'true', 'yes'].includes((process.env.DB_SSL || '').toLowerCase());
+const rejectUnauthorized = (process.env.DB_SSL_REJECT_UNAUTHORIZED || 'true').toLowerCase() !== 'false';
+const caFile = process.env.DB_SSL_CA_FILE?.trim();
+const ca = caFile ? fs.readFileSync(caFile) : undefined;
+export const pool = new pg.Pool({
+  connectionString: url,
+  ssl: sslEnabled ? { rejectUnauthorized, ...(ca && { ca }) } : false,
+});
 export const q = async (text, params) => (await pool.query(text, params)).rows;
 
 export async function migrate() {

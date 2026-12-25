@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Krikbuzz Live</title>
+  <meta name="theme-color" content="#0b1f17">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="top"><h1>Krikbuzz Live</h1><span id="status" role="status">Connecting…</span></div>
+    <section id="board" aria-label="Scoreboard" aria-live="polite"><p>Loading score…</p></section>
+    <div id="catchup" role="status" hidden></div>
+  </header>
+  <nav aria-label="Sections">
+    <button data-tab="live" aria-pressed="true">Live</button>
+    <button data-tab="predict" aria-pressed="false">Predict</button>
+    <button data-tab="ranks" aria-pressed="false">Ranks</button>
+    <button data-tab="chat" aria-pressed="false">Chat</button>
+    <button data-tab="ask" aria-pressed="false">Ask</button>
+  </nav>
+  <main id="main">
+    <form id="auth" hidden>
+      <p>Log in to predict, chat and ask.</p>
+      <label>Name (for sign up) <input id="name" autocomplete="nickname" maxlength="40"></label>
+      <label>Email <input id="email" type="email" required autocomplete="email"></label>
+      <label>Password <input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+      <button value="login">Log in</button> <button value="signup">Sign up</button>
+      <p class="error" id="authError" role="alert"></p>
+    </form>
+    <section id="tab-live">
+      <div class="row"><button id="drop">Cut my network for 10s</button><button id="notify">Wicket alerts</button></div>
+      <div id="summary"></div>
+      <p id="empty">Waiting for the first ball…</p>
+      <ol id="feed" reversed></ol>
+    </section>
+    <section id="tab-predict" hidden>
+      <h2 id="openOver">Waiting for the match…</h2>
+      <p>Runs in that over? 10 points if right, 3 if next door.</p>
+      <div class="row"><button data-bucket="0-5">0-5</button><button data-bucket="6-10">6-10</button><button data-bucket="11+">11+</button></div>
+      <p id="predictMsg" role="status"></p>
+    </section>
+    <section id="tab-ranks" hidden><h2>Leaderboard</h2><ol id="ranks"></ol></section>
+    <section id="tab-chat" hidden>
+      <h2>Fan chat</h2>
+      <ul id="messages"></ul>
+      <form id="chatForm" class="row"><label class="grow">Message <input id="chatText" maxlength="300" required></label><button>Send</button></form>
+      <p class="error" id="chatError" role="alert"></p>
+    </section>
+    <section id="tab-ask" hidden>
+      <h2>Ask the match</h2>
+      <form id="askForm" class="row"><label class="grow">Question <input id="question" maxlength="200" required placeholder="Who is the top scorer?"></label><button type="button" id="mic" aria-label="Ask by voice">🎤</button><button>Ask</button></form>
+      <div id="answers" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

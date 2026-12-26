@@ -4,7 +4,6 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { q, migrate } from './db.js';
-import { aiConfigured, aiModels } from './llm.js';
 import { createHub } from './hub.js';
 import { createSimulator } from './sim.js';
 import { startCommentary } from './commentary.js';
@@ -66,7 +65,7 @@ async function allowed(key, max, windowMs) {
   return true;
 }
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok', ai: { configured: aiConfigured, models: aiModels } }));
+app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 
 app.post('/api/auth/signup', async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase();

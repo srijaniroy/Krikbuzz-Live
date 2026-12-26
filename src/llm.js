@@ -2,6 +2,8 @@
 const providers = ['LLM', 'LLM2']
   .map((p) => ({ url: process.env[`${p}_BASE_URL`], key: process.env[`${p}_API_KEY`], model: process.env[`${p}_MODEL`] }))
   .filter((p) => p.url && p.key && p.model);
+export const aiConfigured = providers.length > 0;
+export const aiModels = providers.map((p) => p.model);
 
 let day = '', used = 0;
 

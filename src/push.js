@@ -13,6 +13,7 @@ export function validSubscription(sub) {
   catch { return false; }
 }
 export const saveSubscription = (sub) => q('INSERT INTO push_subs (endpoint, data) VALUES ($1,$2) ON CONFLICT (endpoint) DO UPDATE SET data=$2', [sub.endpoint, sub]);
+export const deleteSubscription = (endpoint) => q('DELETE FROM push_subs WHERE endpoint=$1', [endpoint]);
 
 let lastSent = 0;
 export async function notifyWicket(ball) {

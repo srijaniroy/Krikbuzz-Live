@@ -31,7 +31,7 @@ const contiguous = (a) => a.every((s, i) => i === 0 || s === a[i - 1] + 1);
 
 const health = await call(`${BASE}/api/health`);
 ok(health.data.status === 'ok', 'health');
-const a = await fan('alice');
+const a = await fan('Siya');
 ok(a.token && a.user?.role === 'fan', 'signup returns token and fan role', a.status);
 ok((await call(`${BASE}/api/auth/login`, { body: { email: a.email, password: 'secret123' } })).data.token, 'login');
 ok((await call(`${BASE}/api/auth/login`, { body: { email: a.email, password: 'wrong-pass' } })).status === 401, 'wrong password is 401');
@@ -72,11 +72,11 @@ ok(locked.status === 409, 'started over is locked', locked.status);
 ok((await call(`${M}/predictions`, { token: a.token, body: { innings: 1, over: 1, bucket: '99' } })).status === 400, 'bad bucket is 400');
 ok(Array.isArray((await call(`${M}/leaderboard`)).data.leaderboard), 'leaderboard');
 
-const chatter = await fan('bob');
+const chatter = await fan('Kabir');
 const statuses = [];
 for (let i = 0; i < 6; i++) statuses.push((await call(`${M}/chat`, { token: chatter.token, body: { text: `nice shot ${i}` } })).status);
 ok(statuses.slice(0, 5).every((s) => s === 201) && statuses[5] === 429, 'rate limit 5 per 10s', statuses.join());
-const rude = await fan('carl');
+const rude = await fan('Reyansh');
 ok((await call(`${M}/chat`, { token: rude.token, body: { text: 'you are a fucking idiot' } })).status === 422, 'abuse is 422');
 
 const top = await call(`${M}/ask`, { token: a.token, body: { question: 'Who is the top scorer?' } });

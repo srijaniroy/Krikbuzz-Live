@@ -5,13 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Krikbuzz Live</title>
   <meta name="theme-color" content="#0b1f17">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header>
-    <div class="top"><h1>Krikbuzz Live</h1><span id="status" role="status">Connecting…</span></div>
+    <div class="top">
+      <div class="brand"><img class="brandMark" src="/icon.svg" alt="" aria-hidden="true"><h1>Krikbuzz Live</h1></div>
+      <div class="topActions">
+        <span id="status" role="status">Connecting…</span>
+        <button id="topLogin" type="button" class="secondary">Log in</button>
+        <button id="topSignup" type="button" class="primary">Sign up</button>
+        <button id="topLogout" type="button" class="secondary" hidden>Log out</button>
+      </div>
+    </div>
+    <form id="auth" class="authPanel" hidden>
+      <div class="authHeading">
+        <strong id="authTitle">Log in</strong>
+        <button id="authClose" type="button" class="iconButton" aria-label="Close login form">×</button>
+      </div>
+      <p id="authHint">Log in to predict, chat and ask.</p>
+      <label id="nameField" hidden>Name (for sign up) <input id="name" autocomplete="nickname" maxlength="40"></label>
+      <div class="authFields">
+        <label>Email <input id="email" type="email" required autocomplete="email"></label>
+        <label>Password <input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+      </div>
+      <div class="authActions">
+        <button id="authSubmit" value="login" class="primary">Log in</button>
+        <button id="authAlt" type="button" class="secondary">Create account</button>
+      </div>
+      <p class="error" id="authError" role="alert"></p>
+    </form>
     <section id="board" aria-label="Scoreboard" aria-live="polite"><p>Loading score…</p></section>
     <div id="catchup" role="status" hidden></div>
   </header>
@@ -23,16 +50,11 @@
     <button data-tab="ask" aria-pressed="false">Ask</button>
   </nav>
   <main id="main">
-    <form id="auth" hidden>
-      <p>Log in to predict, chat and ask.</p>
-      <label>Name (for sign up) <input id="name" autocomplete="nickname" maxlength="40"></label>
-      <label>Email <input id="email" type="email" required autocomplete="email"></label>
-      <label>Password <input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
-      <button value="login">Log in</button> <button value="signup">Sign up</button>
-      <p class="error" id="authError" role="alert"></p>
-    </form>
     <section id="tab-live">
-      <div class="row"><button id="drop">Cut my network for 10s</button><button id="notify">Wicket alerts</button></div>
+      <div class="row">
+        <button id="drop" type="button">Cut my network for 10s</button>
+      </div>
+      <p id="dropStatus" class="notice" role="status" aria-live="polite" hidden></p>
       <div id="summary"></div>
       <p id="empty">Waiting for the first ball…</p>
       <ol id="feed" reversed></ol>
@@ -47,12 +69,12 @@
     <section id="tab-chat" hidden>
       <h2>Fan chat</h2>
       <ul id="messages"></ul>
-      <form id="chatForm" class="row"><label class="grow">Message <input id="chatText" maxlength="300" required></label><button>Send</button></form>
+      <form id="chatForm" class="row" novalidate><label class="grow">Message <input id="chatText" maxlength="300" required></label><button id="chatSend" type="submit">Send</button></form>
       <p class="error" id="chatError" role="alert"></p>
     </section>
     <section id="tab-ask" hidden>
       <h2>Ask the match</h2>
-      <form id="askForm" class="row"><label class="grow">Question <input id="question" maxlength="200" required placeholder="Who is the top scorer?"></label><button type="button" id="mic" aria-label="Ask by voice">🎤</button><button>Ask</button></form>
+      <form id="askForm" class="row" novalidate><label class="grow">Question <input id="question" maxlength="200" required placeholder="Who is the top scorer?"></label><button type="button" id="mic" aria-label="Ask by voice">🎤</button><button id="askSubmit" type="submit">Ask</button></form>
       <div id="answers" aria-live="polite"></div>
     </section>
   </main>

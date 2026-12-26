@@ -27,5 +27,8 @@ test('commentary guardrail', () => {
 });
 test('local abuse filter', () => {
   assert.equal(localAbuse('you are a ch00tiya'), true);
+  assert.equal(localAbuse('you are an idiot'), true);
+  assert.equal(localAbuse('that was stupid'), true);
+  assert.equal(localAbuse('you are a dick'), true);
   assert.equal(localAbuse('great shot by Shitij'), false);
 });

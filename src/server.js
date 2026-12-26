@@ -4,13 +4,14 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { q, migrate } from './db.js';
+import { aiConfigured, aiModels } from './llm.js';
 import { createHub } from './hub.js';
 import { createSimulator } from './sim.js';
 import { startCommentary } from './commentary.js';
 import { isAbusive } from './moderation.js';
 import { ask } from './ask.js';
 import { BUCKETS, TEAMS, inningsStats, openOver, scoreSnapshot } from './cricket.js';
-import { publicKey, validSubscription, saveSubscription, notifyWicket } from './push.js';
+import { publicKey, validSubscription, saveSubscription, deleteSubscription, notifyWicket } from './push.js';
 
 const PORT = process.env.PORT || 3000;
 const SECRET = process.env.JWT_SECRET;
@@ -65,7 +66,7 @@ async function allowed(key, max, windowMs) {
   return true;
 }
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', ai: { configured: aiConfigured, models: aiModels } }));
 
 app.post('/api/auth/signup', async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase();
@@ -150,6 +151,12 @@ app.post('/api/push/subscribe', auth, async (req, res) => {
   if (!validSubscription(req.body)) return bad(res, 400, 'Invalid subscription');
   await saveSubscription(req.body);
   res.status(201).json({ ok: true });
+});
+app.delete('/api/push/subscribe', auth, async (req, res) => {
+  const endpoint = String(req.body?.endpoint ?? '').trim();
+  if (!endpoint) return bad(res, 400, 'Subscription endpoint is required');
+  await deleteSubscription(endpoint);
+  res.json({ ok: true });
 });
 
 app.use((err, _req, res, _next) => {

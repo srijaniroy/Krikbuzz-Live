@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 const API = '/api/matches/demo';
 let token = localStorage.getItem('token');
 let open = null, picked = '', tab = 'live', firstSync = true;
+let authMode = 'login';
 
 // Always use textContent, never innerHTML, so user text can not run as code.
 function el(tag, text, cls) {
@@ -13,14 +14,14 @@ function el(tag, text, cls) {
   return node;
 }
 
-async function api(path, body) {
+async function api(path, body, method) {
   const res = await fetch(path, {
-    method: body ? 'POST' : 'GET',
+    method: method || (body ? 'POST' : 'GET'),
     headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
     body: body && JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && token) { token = null; localStorage.removeItem('token'); showTab(tab); }
+  if (res.status === 401 && token) { token = null; localStorage.removeItem('token'); setAccountState(); showTab(tab); }
   if (!res.ok) throw new Error(data.error || 'Request failed');
   return data;
 }
@@ -29,11 +30,53 @@ function showTab(name) {
   tab = name;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', String(b.dataset.tab === name));
   for (const s of document.querySelectorAll('main section')) s.hidden = s.id !== `tab-${name}`;
-  $('auth').hidden = Boolean(token) || !['predict', 'chat', 'ask'].includes(name);
+  if (['predict', 'chat', 'ask'].includes(name) && !token) {
+    const reasons = { predict: 'Predictions require you to log in.', chat: 'Sending chat messages requires you to log in.', ask: 'Ask the match requires you to log in.' };
+    openAuth('login', reasons[name]);
+  }
+  else $('auth').hidden = true;
   if (name === 'ranks') loadRanks();
   if (name === 'chat') loadChat();
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => showTab(b.dataset.tab);
+
+function setAccountState() {
+  $('topLogin').hidden = Boolean(token);
+  $('topSignup').hidden = Boolean(token);
+  $('topLogout').hidden = !token;
+  $('chatSend').title = token ? 'Send chat message' : 'Sending chat requires you to log in.';
+  $('askSubmit').title = token ? 'Ask the match' : 'Ask the match requires you to log in.';
+  $('mic').title = token ? 'Ask by voice' : 'Voice questions require you to log in.';
+  for (const b of document.querySelectorAll('[data-bucket]')) b.title = token ? 'Submit this runs prediction' : 'Predictions require you to log in.';
+  if (token) $('status').title = 'Logged in';
+  else $('status').removeAttribute('title');
+}
+
+function openAuth(mode = 'login', reason = '') {
+  authMode = mode;
+  $('auth').hidden = false;
+  $('nameField').hidden = mode !== 'signup';
+  $('name').required = mode === 'signup';
+  $('authTitle').textContent = mode === 'signup' ? 'Create account' : 'Log in';
+  $('authHint').textContent = reason || (mode === 'signup' ? 'Create an account to predict, chat and ask.' : 'Log in to predict, chat and ask.');
+  $('authSubmit').value = mode;
+  $('authSubmit').textContent = mode === 'signup' ? 'Create account' : 'Log in';
+  $('authAlt').textContent = mode === 'signup' ? 'Use existing account' : 'Create account';
+  $('authError').textContent = '';
+  setTimeout(() => $(mode === 'signup' ? 'name' : 'email').focus(), 0);
+}
+
+$('topLogin').onclick = () => openAuth('login');
+$('topSignup').onclick = () => openAuth('signup');
+$('authClose').onclick = () => { $('auth').hidden = true; };
+$('authAlt').onclick = () => openAuth(authMode === 'signup' ? 'login' : 'signup');
+$('topLogout').onclick = () => {
+  token = null;
+  localStorage.removeItem('token');
+  setAccountState();
+  showTab('live');
+};
+setAccountState();
 
 $('auth').onsubmit = async (e) => {
   e.preventDefault();
@@ -42,16 +85,16 @@ $('auth').onsubmit = async (e) => {
     const data = await api(`/api/auth/${e.submitter?.value || 'login'}`, { email: $('email').value, password: $('password').value, name: $('name').value });
     token = data.token;
     localStorage.setItem('token', token);
+    setAccountState();
     showTab(tab);
   } catch (err) { $('authError').textContent = err.message; }
 };
 
 function renderScore(s) {
   const lines = [
-    el('p', `${s.team} · innings ${s.innings}`),
-    el('p', `${s.runs}/${s.wickets} (${s.overs})`, 'score'),
-    el('p', `Run rate ${s.runRate}${s.target ? ` · Target ${s.target}` : ''}`),
-    el('p', s.result || `${s.striker ?? '-'}* and ${s.nonStriker ?? '-'}`),
+    el('p', `${s.team} · Innings ${s.innings}`, 'scoreTeam'),
+    el('p', `${s.runs}/${s.wickets} (${s.overs}) · RR ${s.runRate}`, 'scoreCompact'),
+    el('p', s.result || `${s.striker ?? '-'}* · ${s.nonStriker ?? '-'}`, 'scorePlayers'),
   ];
   $('board').replaceChildren(...lines);
 }
@@ -154,11 +197,39 @@ const live = connect('demo', {
   onMessage,
   onStatus: (s) => { $('status').textContent = { live: '● Live', connecting: 'Connecting…', offline: 'Offline, reconnecting…' }[s]; },
 });
-$('drop').onclick = () => live.cut(10000);
+$('drop').onclick = () => {
+  if ($('drop').disabled) return;
+  live.cut(10000);
+  let remaining = 10;
+  $('drop').disabled = true;
+  $('drop').classList.add('isActive');
+  $('drop').textContent = `Network offline · ${remaining}s`;
+  $('dropStatus').hidden = false;
+  $('dropStatus').dataset.kind = 'warning';
+  $('dropStatus').textContent = 'Network simulation active. Live updates will reconnect automatically.';
+  const countdown = setInterval(() => {
+    remaining -= 1;
+    if (remaining > 0) $('drop').textContent = `Network offline · ${remaining}s`;
+  }, 1000);
+  setTimeout(() => {
+    clearInterval(countdown);
+    $('drop').disabled = false;
+    $('drop').classList.remove('isActive');
+    $('drop').textContent = 'Cut my network for 10s';
+    $('dropStatus').dataset.kind = 'success';
+    $('dropStatus').textContent = 'Network simulation finished. Reconnecting to live updates.';
+    setTimeout(() => { $('dropStatus').hidden = true; }, 4000);
+  }, 10000);
+};
 
 for (const b of document.querySelectorAll('[data-bucket]')) {
+  b.title = token ? 'Submit this runs prediction' : 'Predictions require you to log in.';
   b.onclick = async () => {
-    if (!token) return showTab('predict');
+    if (!token) {
+      $('predictMsg').textContent = 'Predictions are unavailable because you are not logged in.';
+      showTab('predict');
+      return;
+    }
     if (!open) return;
     try {
       await api(`${API}/predictions`, { innings: open.innings, over: open.over, bucket: b.dataset.bucket });
@@ -173,14 +244,38 @@ for (const b of document.querySelectorAll('[data-bucket]')) {
 $('chatForm').onsubmit = async (e) => {
   e.preventDefault();
   $('chatError').textContent = '';
-  if (!token) return showTab('chat');
-  try { addChat((await api(`${API}/chat`, { text: $('chatText').value })).message); $('chatText').value = ''; }
+  if (!token) {
+    $('chatError').textContent = 'Message sending is unavailable because you are not logged in.';
+    showTab('chat');
+    return;
+  }
+  if (!$('chatText').value.trim()) {
+    $('chatError').textContent = 'Enter a message before sending.';
+    $('chatText').focus();
+    return;
+  }
+  try {
+    const message = await api(`${API}/chat`, { text: $('chatText').value.trim() });
+    addChat(message.message);
+    $('chatText').value = '';
+    $('chatText').focus();
+  }
   catch (err) { $('chatError').textContent = err.message; }
 };
 
 $('askForm').onsubmit = async (e) => {
   e.preventDefault();
-  if (!token) return showTab('ask');
+  if (!token) {
+    const answers = $('answers');
+    answers.replaceChildren(el('p', 'Asking the match is unavailable because you are not logged in.', 'error'));
+    showTab('ask');
+    return;
+  }
+  if (!$('question').value.trim()) {
+    $('answers').replaceChildren(el('p', 'Enter a question before asking.', 'error'));
+    $('question').focus();
+    return;
+  }
   const question = $('question').value;
   const card = el('div', undefined, 'card');
   const answer = el('p', 'Checking the ball data…');
@@ -196,25 +291,19 @@ $('askForm').onsubmit = async (e) => {
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 $('mic').hidden = !Speech;
 $('mic').onclick = () => {
+  if (!token) {
+    $('answers').replaceChildren(el('p', 'Voice questions are unavailable because you are not logged in.', 'error'));
+    showTab('ask');
+    return;
+  }
   const rec = new Speech();
   rec.lang = 'en-IN';
   rec.onresult = (e) => { $('question').value = e.results[0][0].transcript; $('askForm').requestSubmit(); };
   rec.start();
 };
 
-$('notify').onclick = async () => {
-  try {
-    if (!token) { showTab('chat'); return; }
-    const { key } = await api('/api/push/key');
-    if (!key) throw new Error('Alerts are not set up on this server');
-    if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked');
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-    await api('/api/push/subscribe', sub.toJSON());
-    $('notify').textContent = 'Alerts on';
-  } catch (err) { $('notify').textContent = err.message; }
-};
-
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
 // Offline scorecard: show the last saved score while the socket is not connected.
 fetch(`${API}/scorecard`).then((r) => r.json()).then((d) => { if (!$('feed').children.length) renderScore(d.score); }).catch(() => {});

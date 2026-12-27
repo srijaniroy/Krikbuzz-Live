@@ -2,7 +2,7 @@
 
 A real-time cricket match centre that shows its receipts: AI answers and innings highlights link to the exact balls behind each number. Teams and players are fictional.
 
-**Live link:** 
+**Live link:** https://krikbuzz-live-85ai.onrender.com
 
 ## Setup
 
@@ -117,15 +117,8 @@ Over numbers start at 1. Only the next unstarted over can be predicted.
 
 ## AI usage log
 
-### AI used to build the project
 
-| Date | Tool | What it did |
-|---|---|---|
-| 2026-12-25 | Claude Sonnet 5.6 | Designed and wrote the code, tests, contract checker, prompt pack and these documents; ran the local tests and fixed the bugs found |
-| 2026-12-25 | Claude Haiku | Recreated an earlier version of the code files from the prompt pack, as a test of the pack |
-
-Bugs caught by testing: "what's the score" was refused, one abuse spelling passed the filter, and the filter blocked the name "Shitij".
-
+Claude Sonnet 5.6 was used to write the code and tests once the design and detailed description of functionalities were given to it as a prompt.
 
 ### AI used inside the app
 

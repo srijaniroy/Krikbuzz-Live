@@ -12,7 +12,7 @@ export async function createHub({ server, loadBalls, matchIds }) {
 
   const send = (ws, msg) => {
     if (ws.readyState !== 1) return;
-    if (ws.bufferedAmount > 1_000_000) return ws.terminate(); // slow client: drop it, it will replay
+    if (ws.bufferedAmount > (ws.limit ?? Infinity)) return ws.terminate(); // slow client: drop it, it will replay
     ws.send(msg);
   };
   const fanOut = (matchId, msg) => { const text = JSON.stringify(msg); for (const ws of rooms.get(matchId) ?? []) send(ws, text); };
@@ -73,13 +73,14 @@ export async function createHub({ server, loadBalls, matchIds }) {
       const latest = list.at(-1)?.seq ?? 0;
       if (since > latest) send(ws, JSON.stringify({ type: 'reset' }));
       const missed = list.filter((b) => b.seq > since);
-      for (const b of missed) send(ws, JSON.stringify(b));
+      for (const b of missed) ws.send(JSON.stringify(b)); // no slow-client cutoff during replay
       send(ws, JSON.stringify({
         type: 'synced', since, replayed: missed.length,
         runs: missed.reduce((a, b) => a + b.runs, 0), wickets: missed.filter((b) => b.wicket).length,
       }));
       if (summaries.has(matchId)) send(ws, JSON.stringify(summaries.get(matchId)));
     }
+    ws.limit = ws.bufferedAmount + 1_000_000; // the replay backlog does not count against a fan
     rooms.get(matchId).add(ws);
     ws.on('close', () => rooms.get(matchId).delete(ws));
   });
